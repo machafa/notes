@@ -1,0 +1,64 @@
+ body { 
+ 	background-image: url('https://wallpapers-clan.com/wp-content/uploads/2025/02/winnie-the-pooh-face-yellow-desktop-wallpaper-cover.jpg');
+ 	background-repeat: no-repeat;  
+  background-size: cover;       
+  background-position: center;
+  background-attachment: fixed; 
+    background-color: #c9d6ff;
+    
+
+ } 
+
+ .cont_title{
+ 	font-size:1.5rem;
+    font-weight:bold;
+    text-align:center;
+    padding:1.3rem;
+    margin-bottom:0.4rem;
+ }
+ .container {
+
+ 	 background:#fff;
+    width:450px;
+    padding:1.5rem;
+    margin:50px auto;
+    border-radius:10px;
+    box-shadow:0 20px 35px rgba(0,0,1,0.9); 
+ } 
+ .form-box { 
+ 	flex: 1; 
+ 	padding: 20px; 
+ } 
+ 
+ .form-box input { 
+ 	 color:inherit;
+    width:100%;
+    background-color:transparent;
+    border:none;
+    border-bottom:1px solid #c9d6ff;
+    padding-top: 1.5rem;
+
+    font-size:15px;
+ } 
+ .form-box button { 
+ 	padding: 8px 12px; 
+ 	 font-size:1.1rem;
+    padding:8px 0;
+    margin-top: 5px;
+    border-radius:5px;
+    outline:none;
+    border:none;
+    width:100%;
+    background:rgb(125,125,235);
+    color:white;
+    cursor:pointer;
+    transition:0.9s;
+ } 
+
+ .form-box button:hover{
+ 		color:#2a9671;
+ 		background-color: #eddd4a;
+ 	 }
+
+
+

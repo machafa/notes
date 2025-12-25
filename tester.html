@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <title>Register</title>
+
+  <!-- FIREBASE SDKS -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+
+  <!-- STYLES LINK HERE -->
+
+ <link rel="stylesheet" href="styles.css">
+</head>
+
+  <!--IT ALL STARTS HERE -->
+
+<body>
+
+  <center>
+    <h3>Sign-in or Sign-up... its up to you</h3>
+  </center>
+
+  <div class="container">
+
+    <!-- SIGN-IN HERE -->
+    <div class="form-box">
+      <h2>Sign in</h2>
+      <input id="inEmail" type="email" placeholder="Email" />
+      <input id="inPassword" type="password" placeholder="Password" />
+      <button id="signinBtn">Sign in</button>
+    </div>
+
+    <!-- SIGN-UP HERE -->
+    <div class="form-box">
+      <h2>Register</h2>
+      <input id="upEmail" type="email" placeholder="Email" />
+      <input id="upEassword" type="password" placeholder="Password" />
+      <button id="signupBtn">Sign up</button>
+    </div>
+  </div>
+
+  <!-- Sign out -->
+  <h2>Account</h2>
+  <button id="signoutBtn">Sign out</button>
+
+  <!-- Status -->
+  <div id="status">Not signed in.</div>
+
+  <script>
+    
+    const firebaseConfig = {
+       apiKey: "AIzaSyDsru93CC1m_rTrpWCUtpPwCpUcf1b18IA",
+    authDomain: "project-credentials-4f0a9.firebaseapp.com",
+    projectId: "project-credentials-4f0a9",
+    storageBucket: "project-credentials-4f0a9.firebasestorage.app",
+    messagingSenderId: "529718142642",
+    appId: "1:529718142642:web:15ff002ecb6a9626f74bab"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    //AUTH LISTENER FOR STATUS
+    auth.onAuthStateChanged(function(user) {
+      const statusEl = document.getElementById('status');
+      if (user) {
+        statusEl.textContent = "Signed in as: " + user.email;
+      } else {
+        statusEl.textContent = "Not signed in.";
+      }
+    });
+
+    // SIGN UP
+    document.getElementById('signupBtn').addEventListener('click', function() {
+      const email = document.getElementById('upEmail').value;
+      const password = document.getElementById('upPassword').value;
+      auth.createUserWithEmailAndPassword(email, password)
+        .then(function(cred) {
+          alert("Account created: " + cred.user.email);
+        })
+        .catch(function(err) {
+          alert("Sign up error: " + err.message);
+        });
+    });
+
+    // SIGN IN
+    document.getElementById('signinBtn').addEventListener('click', function() {
+
+      const email = document.getElementById('inEmail').value;
+      const password = document.getElementById('inPassword').value;
+
+      auth.signInWithEmailAndPassword(email, password)
+        .then(function(cred) {
+
+          alert("Signed in: " + cred.user.email);
+          window.location.href = "webapp.html";
+        })
+        .catch(function(err) {
+          alert("Sign in error: " + err.message);
+        });
+    });
+
+    // Sign out
+    document.getElementById('signoutBtn').addEventListener('click', function() {
+      auth.signOut()
+        .then(function() {
+          alert("Signed out.");
+        })
+        .catch(function(err) {
+          alert("Sign out error: " + err.message);
+        });
+    });
+  </script>
+</body>
+</html>

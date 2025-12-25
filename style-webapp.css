@@ -1,0 +1,267 @@
+ 
+    :root{
+      --bg:#c9d6ff; 
+      --panel:#fff; 
+      --border:#e3e6ee; 
+      --text:#1f2a44;
+      --accent:#4f7df3; 
+      --muted:#6b7488; 
+      --green:#3cb371; 
+      --yellow:#f7b500; 
+      --red:#e74c3c;
+    }
+
+    *{
+      box-sizing:border-box
+    }
+    body{
+      background-image: url('https://wallpapers-clan.com/wp-content/uploads/2025/02/winnie-the-pooh-face-yellow-desktop-wallpaper-cover.jpg');
+      background-repeat: no-repeat;  
+      background-size: cover;       
+      background-position: center;
+      background-attachment: fixed; 
+      background-color: #c9d6ff;
+      margin:0; 
+      font-family:Inter, Arial, sans-serif; 
+      color:var(--text);
+    }
+    .app{
+      display:flex; 
+      height:100vh; 
+      gap:0;
+    }
+    /* SIDEBAR */
+    .sidebar{
+      width:320px; 
+      background:var(--panel); 
+      border-right:1px solid var(--border); 
+      display:flex; 
+      flex-direction:column;
+    }
+    .brand{
+      padding:16px 18px; 
+      border-bottom:1px solid var(--border); 
+      font-weight:600;
+    }
+    .menu{display:flex; 
+      gap:8px; padding:12px 12px; 
+      border-bottom:1px solid var(--border); 
+      flex-wrap:wrap
+    }
+    .menu button{
+      background:#fafbff; 
+      border:1px solid var(--border); 
+      border-radius:8px; 
+      padding:6px 10px; 
+      cursor:pointer; 
+      color:var(--muted);
+    }
+    .menu button.active{
+      background:var(--accent); 
+      color:#fff; 
+      border-color:var(--accent);
+    }
+    .filters{padding:10px 12px; 
+      border-bottom:1px solid var(--border); 
+      display:flex; 
+      gap:8px; 
+      flex-wrap:wrap
+    }
+    .filters select, .filters input{
+      border:1px solid var(--border); 
+      border-radius:8px; 
+      padding:6px 8px; 
+      width:calc(50% - 6px);
+    }
+    .list{
+      flex:1; 
+      overflow:auto; 
+      padding:8px 8px 16px;
+    }
+    .item{
+      background:#fff; 
+      border:1px solid var(--border); 
+      border-radius:10px; 
+      padding:10px; 
+      margin:8px 4px; 
+      cursor:pointer;
+      transition:box-shadow .15s;
+    }
+    .item:hover{
+      box-shadow:0 4px 10px rgba(0,0,0,0.06);
+      color:#2a9671;
+    background-color: #eddd4a;
+    }
+    .item .title{
+      font-weight:600;
+    }
+    .item .meta{
+      font-size:12px; 
+      color:var(--muted); 
+      margin-top:4px;
+    }
+    .b{
+      
+    background:rgb(125,125,235);
+    color:blue;
+    cursor:pointer;
+    transition:0.9s;
+    }
+    
+
+    .main{
+      flex:1; 
+      display:flex; 
+      flex-direction:column;
+    }
+    .header{
+      padding:14px 18px; 
+      border-bottom:1px solid var(--border); 
+      display:flex; 
+      align-items:center; 
+      justify-content:space-between;
+      background:var(--panel);
+    }
+
+    .mode-label{font-weight:600}
+    .actions{display:flex; gap:8px}
+    .actions button{
+      border:1px solid var(--border); 
+      background:#fff; 
+      border-radius:8px; 
+      padding:6px 10px; 
+      cursor:pointer;
+    }
+    .editor{
+      flex:1; 
+      padding:16px; 
+      overflow:auto;
+    }
+    .card{
+      background:#fff; 
+      border:1px solid var(--border); 
+      border-radius:12px; 
+      padding:16px; 
+      max-width:900px; 
+      margin:0 auto;
+    }
+    .row{display:flex; 
+      gap:12px; 
+      margin-bottom:10px;
+    }
+    .row .field{
+      flex:1;
+    }
+    .field label{
+      display:block; 
+      font-size:12px; 
+      color:var(--muted); 
+      margin-bottom:6px
+    }
+    .field input, .field textarea, .field select, .field time{
+      width:100%; 
+      padding:10px; 
+      border:1px solid var(--border); 
+      border-radius:10px; 
+      font-size:14px;
+    }
+    .field textarea{min-height:160px; 
+      resize:vertical
+    }
+    .savebar{
+      display:flex; 
+      gap:8px; 
+      justify-content:flex-end; 
+      margin-top:12px
+    }
+    .btn-primary{
+      background:var(--accent); 
+      color:#fff; 
+      border:1px solid var(--accent)
+    }
+    .status-note{
+      font-size:12px; 
+      color:var(--muted); 
+      margin-top:6px
+
+    }
+    /* THE FLOATING PART*/
+    .overlay{
+      position:fixed; 
+      inset:0; 
+      background:rgba(31,42,68,0.18); 
+      display:none; 
+      align-items:center; 
+      justify-content:center; 
+      z-index:50;
+    }
+    .overlay .popup{
+      width:min(760px, 92vw); 
+      max-height:80vh; 
+      overflow:auto; 
+      background:#fff; 
+      border-radius:12px; 
+      border:1px solid var(--border);
+      box-shadow:0 12px 40px rgba(31,42,68,0.25); 
+      padding:18px;
+    }
+    .popup-header{
+      display:flex; 
+      justify-content:space-between; 
+      align-items:center; 
+      border-bottom:1px solid var(--border); 
+      padding-bottom:8px
+    }
+    .close{cursor:pointer; 
+      border:none; 
+      background:transparent; 
+      font-size:20px
+    }
+    /* CALENDAR */
+    .calendar{
+      display:grid; 
+      grid-template-columns:repeat(7,1fr); 
+      gap:6px; 
+      margin-top:12px
+    }
+    .calendar .cell{
+      padding:10px; 
+      background:#fff; 
+      border:1px solid var(--border); 
+      border-radius:8px; 
+      min-height:60px
+    }
+    .calendar .cell .d{
+      font-weight:600; 
+      font-size:12px
+    }
+    .badge{
+      display:inline-block; 
+      margin-top:6px; 
+      font-size:12px; 
+      padding:3px 6px; 
+      border-radius:6px; 
+      background:#eef3ff; 
+      color:#2b52d6}
+
+    /*TO-DO*/
+
+    .todo-item{
+      display:flex; 
+      align-items:center; 
+      gap:8px
+    }
+    .todo-status{
+      width:10px; 
+      height:10px; 
+      border-radius:50%
+    }
+    .todo-status.ns{
+      background:#ccc
+    }
+    .todo-status.ip{
+      background:var(--yellow)
+    }
+    .todo-status.dn{
+      background:var(--green)
+    }

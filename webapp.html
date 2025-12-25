@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Nothing much</title>
+  <link rel="stylesheet" href="style-webapp.css">
+ 
+</head>
+<body>
+  <div class="app">
+    <!-- MENU AND LIST -->
+    <aside class="sidebar">
+      <div class="brand">Workspace</div>
+      <div class="menu">
+        <button data-mode="notes" class="active">Notes</button>
+        <button data-mode="todos">To‑Dos</button>
+        <button data-mode="events">Events</button>
+        <button data-mode="calendar">Calendar</button>
+      </div>
+      <div class="filters">
+        <select id="tagFilter">
+          <option value="">All tags</option>
+        </select>
+        <input id="searchFilter" type="text" placeholder="Search..." />
+      </div>
+      <div id="list" class="list"></div>
+    </aside>
+
+    <!-- EDITOR/ VIEW SPACE -->
+    <section class="main">
+      <div class="header">
+        <div class="mode-label" id="modeLabel">Notes</div>
+        <div class="actions">
+          <button id="newItemBtn" class="b">New</button>
+        <button id="saveItemBtn" class="b">Save</button>
+          <button id="delItemBtn" class="b" onclick="deleteCurrentItem()">Delete</button>
+        </div>
+      </div>
+      <div class="editor">
+        <div class="card" id="editorCard">
+          <!-- Dynamic form fields populated by JS based on mode -->
+          <div class="row">
+            <div class="field">
+              <label id="subjectLabel">Subject</label>
+              <input id="subjectInput" type="text" placeholder="E.g., Lesson reflection, sprint notes" />
+            </div>
+            <div class="field">
+              <label>Tag</label>
+              <select id="tagInput">
+                <!-- THE SAVED INFO APPEARS HERE -->
+              </select>
+            </div>
+          </div>
+
+          <div class="row" id="secondaryRow">
+            <!-- For events: date/time; for todos: status; for notes: optional status -->
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label id="contentLabel">Content</label>
+              <textarea id="contentInput" placeholder="Write here..."></textarea>
+            </div>
+          </div>
+
+          <div class="savebar">
+            <button id="clearBtn">Clear</button>
+            <button id="saveBtn" class="btn-primary">Save</button>
+          </div>
+          <div class="status-note" id="statusNote">Ready.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating overlay for opened items (AJAX-style) -->
+  <div class="overlay" id="overlay">
+    <div class="popup">
+      <div class="popup-header">
+        <div id="overlayTitle">Opened item</div>
+        <button class="close" id="overlayClose">×</button>
+      </div>
+      <div id="overlayBody" style="padding-top:10px;"></div>
+    </div>
+  </div>
+
+  <script>
+    // PERSISTENCE FOR ALL OTHER ITEMS
+    const store = {
+      notes: JSON.parse(localStorage.getItem('notes') || '[]'),
+      todos: JSON.parse(localStorage.getItem('todos') || '[]'),
+      events: JSON.parse(localStorage.getItem('events') || '[]'),
+      tags: JSON.parse(localStorage.getItem('tags') || '["General","Planning","Family","Personal"]'),
+    };
+    const state = {
+      mode: 'notes', // notes | todos | events | calendar
+      currentId: null,
+      search: '',
+      tagFilter: '',
+    };
+
+    // Init
+    const listEl = document.getElementById('list');
+    const tagFilterEl = document.getElementById('tagFilter');
+    const searchFilterEl = document.getElementById('searchFilter');
+    const modeLabelEl = document.getElementById('modeLabel');
+
+    const subjectInput = document.getElementById('subjectInput');
+    const tagInput = document.getElementById('tagInput');
+    const contentInput = document.getElementById('contentInput');
+    const secondaryRow = document.getElementById('secondaryRow');
+
+    const statusNote = document.getElementById('statusNote');
+
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayBody = document.getElementById('overlayBody');
+    const overlayClose = document.getElementById('overlayClose');
+
+    document.querySelectorAll('.menu button').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        switchMode(btn.dataset.mode);
+      });
+    });
+
+    document.getElementById('newItemBtn').addEventListener('click', newItem);
+    document.getElementById('saveItemBtn').addEventListener('click', saveItem);
+    document.getElementById('saveBtn').addEventListener('click', saveItem);
+    document.getElementById('clearBtn').addEventListener('click', clearEditor);
+
+    overlayClose.addEventListener('click', ()=> overlay.style.display = 'none');
+
+    searchFilterEl.addEventListener('input', (e)=>{ state.search = e.target.value.trim().toLowerCase(); renderList(); });
+    tagFilterEl.addEventListener('change', (e)=>{ state.tagFilter = e.target.value; renderList(); });
+
+    // AUX
+    function persist(){
+      localStorage.setItem('notes', JSON.stringify(store.notes));
+      localStorage.setItem('todos', JSON.stringify(store.todos));
+      localStorage.setItem('events', JSON.stringify(store.events));
+      localStorage.setItem('tags', JSON.stringify(store.tags));
+    }
+    function now(){ 
+      return new Date().toLocaleString(); 
+    }
+
+    // MODE SWITCH
+    function switchMode(mode){
+      state.mode = mode;
+      modeLabelEl.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+      state.currentId = null;
+      setupEditorForMode();
+      renderTags();
+      renderList();
+      clearEditor();
+    }
+
+    function renderTags(){
+      tagInput.innerHTML = '';
+      
+      //ADDING ALL TAGS IN OPTIONS FROM TH TAG STORAGE
+      tagFilterEl.innerHTML = '<option value="">All tags</option>' + store.tags.map(t=>`<option>${t}</option>`).join('');
+      
+      store.tags.forEach(t=>{
+        const opt = document.createElement('option'); opt.value = t; opt.textContent = t; tagInput.appendChild(opt);
+      });
+      const optNew = document.createElement('option'); optNew.value = '__new__'; optNew.textContent = '+ Create new tag'; tagInput.appendChild(optNew);
+      tagInput.addEventListener('change', (e)=>{
+        if(e.target.value === '__new__'){
+          const t = prompt('New tag name:');
+          if(t && !store.tags.includes(t)){ store.tags.push(t); persist(); renderTags(); tagInput.value = t; }
+          else { tagInput.value = store.tags[0] || 'General'; }
+        }
+      });
+      tagInput.value = store.tags[0] || 'General';
+    }
+
+    function setupEditorForMode(){
+      secondaryRow.innerHTML = '';
+      if(state.mode === 'notes'){
+        document.getElementById('subjectLabel').textContent = 'Subject';
+        document.getElementById('contentLabel').textContent = 'Note content';
+        const statusField = fieldStatus('draft');
+        secondaryRow.appendChild(statusField);
+      } else if(state.mode === 'todos'){
+        document.getElementById('subjectLabel').textContent = 'Task';
+        document.getElementById('contentLabel').textContent = 'Details';
+        const statusField = fieldTodoStatus('not-started');
+        secondaryRow.appendChild(statusField);
+      } else if(state.mode === 'events'){
+        document.getElementById('subjectLabel').textContent = 'Event title';
+        document.getElementById('contentLabel').textContent = 'Description';
+        secondaryRow.appendChild(fieldDate());
+        secondaryRow.appendChild(fieldTime());
+        secondaryRow.appendChild(fieldLocation());
+      } else {
+        document.getElementById('subjectLabel').textContent = 'Title';
+        document.getElementById('contentLabel').textContent = 'Notes';
+      }
+    }
+
+    function fieldStatus(defaultVal){
+      const wrap = document.createElement('div'); wrap.className='field';
+      wrap.innerHTML = `
+        <label>Status</label>
+        <select id="statusInput">
+          <option value="draft"${defaultVal==='draft'?' selected':''}>Draft</option>
+          <option value="in-progress"${defaultVal==='in-progress'?' selected':''}>In progress</option>
+          <option value="done"${defaultVal==='done'?' selected':''}>Done</option>
+        </select>`;
+      return wrap;
+    }
+    function fieldTodoStatus(defaultVal){
+      const wrap = document.createElement('div'); wrap.className='field';
+      wrap.innerHTML = `
+        <label>Status</label>
+        <select id="todoStatusInput">
+          <option value="not-started"${defaultVal==='not-started'?' selected':''}>Not started</option>
+          <option value="in-progress"${defaultVal==='in-progress'?' selected':''}>In progress</option>
+          <option value="done"${defaultVal==='done'?' selected':''}>Done</option>
+        </select>`;
+      return wrap;
+    }
+    function fieldDate(){
+      const wrap = document.createElement('div'); wrap.className='field';
+      wrap.innerHTML = `<label>Date</label><input id="dateInput" type="date" />`;
+      return wrap;
+    }
+    function fieldTime(){
+      const wrap = document.createElement('div'); wrap.className='field';
+      wrap.innerHTML = `<label>Time</label><input id="timeInput" type="time" />`;
+      return wrap;
+    }
+    function fieldLocation(){
+      const wrap = document.createElement('div'); wrap.className='field';
+      wrap.innerHTML = `<label>Location</label><input id="locationInput" type="text" placeholder="Room 3, Zoom, etc." />`;
+      return wrap;
+    }
+
+    // DISPLAY LIST DEPENDING ON MODE AND FILTER
+    function renderList(){
+      listEl.innerHTML = '';
+      const q = state.search;
+      const tag = state.tagFilter;
+
+      let data = [];
+      if(state.mode === 'notes') data = store.notes;
+      else if(state.mode === 'todos') data = store.todos;
+      else if(state.mode === 'events') data = store.events;
+      else data = upcomingEventsForCalendar();
+
+      if(state.mode !== 'calendar'){
+        data
+          .filter(item => !tag || item.tag === tag)
+          .filter(item => !q || (item.subject?.toLowerCase().includes(q) || item.content?.toLowerCase().includes(q)))
+          .sort((a,b)=> new Date(b.savedAt) - new Date(a.savedAt))
+          .forEach((item, idx)=>{
+            const div = document.createElement('div');
+            div.className='item';
+            div.innerHTML = `
+              <div class="title">${item.subject || '(Untitled)'}</div>
+              <div class="meta">${item.tag || 'General'} • ${item.savedAt}</div>`;
+            div.addEventListener('click', () => openItemOverlay(item));
+            listEl.appendChild(div);
+          });
+      } else {
+
+        // CALENDAR VIEW
+        const calWrap = document.createElement('div');
+        calWrap.innerHTML = `<div class="title">This month</div>`;
+        calWrap.style.padding = '8px';
+        const grid = document.createElement('div');
+        grid.className = 'calendar';
+        const today = new Date(); const year = today.getFullYear(); const month = today.getMonth();
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month+1, 0).getDate();
+
+        // HAD TO MAKE THE FIRST BOX NULL
+        for(let i=0;i<firstDay;i++){ const c=document.createElement('div'); c.className='cell'; grid.appendChild(c); }
+        for(let d=1; d<=daysInMonth; d++){
+          const c = document.createElement('div'); c.className='cell';
+          c.innerHTML = `<div class="d">${d}</div>`;
+          const dayStr = new Date(year, month, d).toISOString().slice(0,10);
+          store.events
+            .filter(ev => (ev.dateISO === dayStr))
+            .forEach(ev => {
+              const b = document.createElement('div');
+              b.className='badge'; b.textContent = ev.subject;
+              c.appendChild(b);
+            });
+          grid.appendChild(c);
+        }
+        calWrap.appendChild(grid);
+        listEl.appendChild(calWrap);
+      }
+    }
+
+    function upcomingEventsForCalendar(){
+      return store.events
+        .filter(ev => !!ev.dateISO)
+        .sort((a,b)=> new Date(a.dateISO + 'T' + (a.time||'00:00')) - new Date(b.dateISO + 'T' + (b.time||'00:00')));
+    }
+
+    // DISPLAY GOOD DOM LIKE AJAX
+    function openItemOverlay(item){
+      overlayTitle.textContent = item.subject || '(Untitled)';
+      overlayBody.innerHTML = `
+        <div class="meta" style="color:var(--muted); margin-bottom:10px;">
+          ${item.tag || 'General'} • ${item.savedAt}
+        </div>
+        <div style="white-space:pre-wrap; line-height:1.5;">${item.content || ''}</div>
+      `;
+      overlay.style.display = 'flex';
+
+      setTimeout(()=> loadItemIntoEditor(item), 150);
+    }
+
+    // EDITOR OPERATIONS
+    function newItem(){
+      state.currentId = null;
+      clearEditor();
+      statusNote.textContent = 'New item started.';
+    }
+    function clearEditor(){
+      subjectInput.value = '';
+      contentInput.value = '';
+      tagInput.value = store.tags[0] || 'General';
+      const st = document.getElementById('statusInput'); 
+      if(st) st.value = 'draft';
+      const ts = document.getElementById('todoStatusInput'); 
+      if(ts) ts.value = 'not-started';
+      const di = document.getElementById('dateInput'); 
+      if(di) di.value = '';
+      const ti = document.getElementById('timeInput'); 
+      if(ti) ti.value = '';
+      const li = document.getElementById('locationInput'); 
+      if(li) li.value = '';
+      statusNote.textContent = 'Ready.';
+    }
+
+    function loadItemIntoEditor(item){
+      subjectInput.value = item.subject || '';
+      contentInput.value = item.content || '';
+      tagInput.value = item.tag || (store.tags[0] || 'General');
+
+      if(state.mode === 'notes'){
+        const st = document.getElementById('statusInput'); if(st) st.value = item.status || 'draft';
+      } else if(state.mode === 'todos'){
+        const ts = document.getElementById('todoStatusInput'); if(ts) ts.value = item.status || 'not-started';
+      } else if(state.mode === 'events'){
+        const di = document.getElementById('dateInput'); if(di) di.value = item.dateISO || '';
+        const ti = document.getElementById('timeInput'); if(ti) ti.value = item.time || '';
+        const li = document.getElementById('locationInput'); if(li) li.value = item.location || '';
+      }
+
+      state.currentItem = item;
+      statusNote.textContent = 'Item loaded into editor.';
+    }
+
+    function saveItem(){
+      const base = {
+        subject: subjectInput.value.trim(),
+        content: contentInput.value.trim(),
+        tag: tagInput.value,
+        savedAt: now()
+      };
+      if(!base.subject && !base.content){
+        statusNote.textContent = 'Nothing to save.';
+        return;
+      }
+
+      if(state.mode === 'notes'){
+        base.status = document.getElementById('statusInput').value;
+        store.notes.unshift(base);
+      } else if(state.mode === 'todos'){
+        base.status = document.getElementById('todoStatusInput').value;
+        store.todos.unshift(base);
+      } else if(state.mode === 'events'){
+        base.dateISO = document.getElementById('dateInput').value;
+        base.time = document.getElementById('timeInput').value;
+        base.location = document.getElementById('locationInput').value;
+        store.events.unshift(base);
+      } else {
+        // CALENDAR SHOWS EVENTS| EVENTS ADDS EVENTS TO CALENDAR
+        statusNote.textContent = 'Switch to Events to save an event.';
+        return;
+      }
+
+      persist();
+      renderList();
+      statusNote.textContent = 'Saved.';
+      // UPDATE CALENDAR IN "REAL-TIME"
+      if(state.mode === 'calendar'){ renderList(); }
+
+    }
+
+    //CLEAR FORM
+  function clearForm(){
+  subjectInput.value = '';
+  contentInput.value = '';
+  tagInput.value = store.tags[0] || 'General';
+
+  if(state.mode === 'notes'){
+    const st = document.getElementById('statusInput'); if(st) st.value = '';
+  } else if(state.mode === 'todos'){
+    const ts = document.getElementById('todoStatusInput'); if(ts) ts.value = '';
+  } else if(state.mode === 'events'){
+    const di = document.getElementById('dateInput'); if(di) di.value = '';
+    const ti = document.getElementById('timeInput'); if(ti) ti.value = '';
+    const li = document.getElementById('locationInput'); if(li) li.value = '';
+  }
+}
+
+
+    //DELETE BUTTON
+   function deleteCurrentItem(){
+  if(!state.currentItem){
+    statusNote.textContent = 'No item selected to delete.';
+    return;
+  }
+
+  const items = store[state.mode];
+  const idx = items.indexOf(state.currentItem);
+
+  if(idx > -1){
+    items.splice(idx, 1);   // remove from array
+    persist();              // save to localStorage
+    renderList();           // refresh UI
+    clearForm();            // clear editor inputs
+    state.currentItem = null;
+    statusNote.textContent = 'Item deleted.';
+  } else {
+    statusNote.textContent = 'Item not found.';
+  }
+}
+
+   
+    renderTags();
+    switchMode('notes'); // default
+  </script>
+</body>
+</html>
